@@ -1,8 +1,16 @@
 IMAGE ?= ryukzak/alpine-iverilog
 TAG ?= latest
+PLATFORMS ?= linux/amd64,linux/arm64
+BUILDER ?= multiarch
 
-.PHONY: push
+.PHONY: push builder
 
-push:
-	docker build -t $(IMAGE):$(TAG) .
-	docker push $(IMAGE):$(TAG)
+builder:
+	docker buildx inspect $(BUILDER) >/dev/null 2>&1 || \
+		docker buildx create --name $(BUILDER) --driver docker-container
+
+push: builder
+	docker buildx build --builder $(BUILDER) \
+		--platform $(PLATFORMS) \
+		-t $(IMAGE):$(TAG) \
+		--push .
